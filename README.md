@@ -1,36 +1,40 @@
 # Cthulhu Daemon
 
-A biomimetic code-assurance Symbiont that turns signed repository changes into a bounded review report—without executing captured source.
+A Python service that reviews signed GitHub events without running the code under review. A reviewer can trace a finding back to the delivery, commit and source hash.
 
-**Code flows in. Evidence surfaces. You keep the final call.**
+## How I check the reviewer
 
-[Measured demo](https://cthulhu.arkhamprison.com/) · [Evidence JSON](https://cthulhu.arkhamprison.com/demo/report.json) · [Final submission](docs/SUBMISSION.md) · [Passing validation](https://github.com/robs46859-eng/arkham-creeper/actions/runs/40246949823)
+A passing test against a well-behaved service can hide a weak check. I run the same 13 probes against a trusted fictional HTTP service and two deliberately faulty variants. The [rehearsal tests](tests/test_rehearse.py) compare probe IDs across runs and require the expected violations to appear.
 
-![Cthulhu Daemon measured report](docs/assets/cthulhu-daemon-preview.jpg)
+| Fixture | Observed behavior in the saved run |
+| --- | --- |
+| Reference service | All 13 probes passed |
+| Tenant checks bypassed | 3 tenant violations detected |
+| Consent checks bypassed | 2 consent violations detected |
 
-## How it works
+[Inspect the saved JSON](docs/demo/report.json) · [Read the submission](docs/SUBMISSION.md) · [View the measured report](https://cthulhu.arkhamprison.com/) · [CI runs](https://github.com/robs46859-eng/arkham-creeper/actions)
 
-- **Sail and Tentacles:** verify webhook signatures, repository identity, and delivery replays before acknowledging durable intake.
-- **Deep Water:** retain payloads and source as inert SQLite BLOBs, with bounded queues, leases, retries, and dead letters.
-- **Digestion:** retrieve source at exact commit SHAs; combine IsolationForest novelty signals, configured review rules, and optional local Gemma summaries.
-- **Provenance:** record source hashes, model digest, token counts, latency, and observed model unloading. Model output cannot apply patches or downgrade configured signals.
-- **Virtual rehearsal:** exercise a separate trusted fictional HTTP service against tenant and consent contracts, including deliberately faulty controls.
+## From webhook to report
 
-Six animal-inspired roles organize these responsibilities; they are engineering metaphors, not six autonomous agents. See the [biomimetic design](docs/BIOMIMETIC_DESIGN.md).
+1. [Intake](creeper/ingress.py) checks the signature, repository and delivery identity before acknowledging durable storage in SQLite.
+2. The worker [retrieves source at a specific commit](creeper/source.py) and [analyzes it as data](creeper/digest.py). Queue leases, retries and dead letters bound the work.
+3. [Contract rehearsal](creeper/rehearse.py) runs separately against the trusted fixture. Optional local Gemma summaries cannot apply patches or lower rule-based findings.
+
+[Design notes](docs/BIOMIMETIC_DESIGN.md) explain the role names. The [architecture guide](docs/ARCHITECTURE.md) covers trust boundaries.
 
 ## Measured evidence
 
-The validated runtime passes **69 automated tests and 18 simulation assertions**. Its saved demonstration includes four fictional source scenarios, actual local Gemma inference, and **13 security-contract probes**. The secure fixture passes all probes; identical probes expose three tenant-boundary violations and two consent-boundary violations in the deliberately faulty controls.
+**69 tests and 18 simulation checks passed locally** on Python 3.13 at `5f7b879` using the pinned dependencies and default simulation. The separate saved demonstration includes four fictional scenarios and local Gemma inference.
 
 The report preserves model false positives and distinguishes saved results from live telemetry. This is not an accuracy benchmark, production security certification, or a measurement of human time saved.
 
 ## Run locally
 
-Python 3.11+ is required.
+Use Python 3.13 to reproduce the pinned run. For other supported Python versions, use `requirements.txt` to resolve compatible dependencies.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements-verified.txt
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python -m creeper.simulate
 ```
@@ -45,6 +49,8 @@ ollama pull gemma3:1b
 ```
 
 Inference stays on `127.0.0.1:11434`; no hosted LLM API is used.
+
+![Saved report with source review and rehearsal evidence](docs/assets/cthulhu-daemon-preview.jpg)
 
 ## Connect a repository
 
